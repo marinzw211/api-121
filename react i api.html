@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Pogoda App</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --accent:#4da3ff;
+  --bg:#0b1220;
+  --muted:#9aa4b2;
+}
+
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Inter;
+  background:linear-gradient(180deg,#071028,#0b1220);
+  color:#e6eef6;
+  padding:28px;
+}
+
+.app{max-width:1000px;margin:auto}
+
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  margin-bottom:18px;
+}
+
+.logo{
+  width:52px;height:52px;
+  border-radius:12px;
+  background:linear-gradient(135deg,var(--accent),#8bc6ff);
+  display:flex;align-items:center;justify-content:center;
+  font-weight:700;color:#111;
+}
+
+.controls{display:flex;gap:10px}
+
+input{
+  padding:10px;
+  border-radius:10px;
+  border:1px solid rgba(255,255,255,0.1);
+  background:rgba(255,255,255,0.03);
+  color:#fff;
+  width:220px;
+}
+
+button{
+  padding:10px 14px;
+  border-radius:10px;
+  border:none;
+  cursor:pointer;
+}
+
+.primary{
+  background:linear-gradient(90deg,var(--accent),#8bc6ff);
+  color:#111;
+  font-weight:600;
+}
+
+.card{
+  background:rgba(255,255,255,0.03);
+  padding:14px;
+  border-radius:14px;
+  border:1px solid rgba(255,255,255,0.05);
+  margin-top:14px;
+}
+
+.grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+  gap:16px;
+  margin-top:16px;
+}
+
+.big{font-size:34px;font-weight:700}
+.muted{color:var(--muted)}
+</style>
+</head>
+
+<body>
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+
+<script>
+const { useState } = React;
+
+// 🔴 WSTAW SWÓJ KLUCZ TUTAJ:
+const API_KEY = "2faf411fa57f3fac3cc0a15edaa09547";
+
+const API = "https://api.openweathermap.org/data/2.5/weather";
+
+function App(){
+  const [city,setCity]=useState("");
+  const [data,setData]=useState(null);
+  const [status,setStatus]=useState("Wpisz miasto");
+  const [loading,setLoading]=useState(false);
+
+  async function search(){
+    if(!city.trim()) return;
+    setLoading(true);
+    setStatus("Ładowanie...");
+
+    try{
+      const url = `${API}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric&lang=pl`;
+      const res = await fetch(url);
+      if(!res.ok) throw new Error("API error");
+
+      const j = await res.json();
+      setData(j);
+      setStatus(`${j.name}, ${j.sys.country}`);
+    }catch(e){
+      setData(null);
+      setStatus("Nie znaleziono miasta");
+    }finally{
+      setLoading(false);
+    }
+  }
+
+  return React.createElement("div",{className:"app"},
+
+    React.createElement("header",null,
+      React.createElement("div",{className:"logo"},"PG"),
+      React.createElement("div",{className:"controls"},
+        React.createElement("input",{
+          placeholder:"Miasto...",
+          value:city,
+          onChange:e=>setCity(e.target.value),
+          onKeyDown:e=>e.key==="Enter"&&search()
+        }),
+        React.createElement("button",{className:"primary",onClick:search},"Szukaj")
+      )
+    ),
+
+    React.createElement("div",{className:"card"},
+      React.createElement("strong",null,status),
+      loading ? React.createElement("div",{className:"muted"},"Ładowanie...") : null
+    ),
+
+    data && React.createElement("div",{className:"grid"},
+
+      React.createElement("div",{className:"card"},
+        React.createElement("div",{className:"big"},Math.round(data.main.temp)+"°C"),
+        React.createElement("div",{className:"muted"},data.weather[0].description),
+        React.createElement("div",{className:"muted"},"Odczuwalna: "+Math.round(data.main.feels_like)+"°C")
+      ),
+
+      React.createElement("div",{className:"card"},
+        React.createElement("div",null,"Wilgotność: "+data.main.humidity+"%"),
+        React.createElement("div",null,"Ciśnienie: "+data.main.pressure+" hPa"),
+        React.createElement("div",null,"Wiatr: "+data.wind.speed+" m/s")
+      )
+
+    )
+
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root"))
+.render(React.createElement(App));
+</script>
+
+</body>
+</html>
